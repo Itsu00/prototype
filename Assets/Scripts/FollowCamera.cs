@@ -7,13 +7,16 @@ public class FollowCamera: MonoBehaviour
     public float smooth = 5.0f;//追従のなめらかさ
 
     //MonoBehaviourが作成された後、Updateが最初に実行される前に一度だけ呼び出される
-    void Start(){}
+    void Start()
+    {
+        transform.rotation = Quaternion.Euler(55, 0, 0);
+    }
 
     //フレームごとに1回呼び出される
-    void Update()
+    void LateUpdate()
     {
         Vector3 goal = target.position + offset;//カメラの行きたい位置
         transform.position = Vector3.Lerp(transform.position, goal, smooth * Time.deltaTime);//線形補間 なめらかに移動
-        transform.LookAt(target.position);//常に対象の方を向く
+        //transform.LookAt(target.position);//常に対象の方を向く
     }
 }
