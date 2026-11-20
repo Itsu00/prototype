@@ -279,7 +279,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   speed_: 5
   rotateSpeed_: 15
-  moveAngle_: 10
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -430,9 +429,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ce5e5567342b7d4881d653c6bdcf371, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FollowCamera
-  target: {fileID: 134370308}
-  offset: {x: 0, y: 10, z: -7}
-  smooth: 5
+  target_: {fileID: 134370308}
+  offset_: {x: 0, y: 10, z: -7}
+  smooth_: 5
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
