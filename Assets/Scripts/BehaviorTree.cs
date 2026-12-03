@@ -40,11 +40,11 @@ public class ConditionNode : Node
 
 public class Sequence : Node
 {
-    private List<Node> children_ = new List<Node>();
-    public void AddChildren(Node child) { children_.Add(child); }
+    private List<Node> children = new List<Node>();
+    public void AddChildren(Node child) { children.Add(child); }
     public override NodeResult Tick()
     {
-        foreach (var child in children_)
+        foreach (var child in children)
         {
             NodeResult result = child.Tick();
             if (result == NodeResult.FAILURE) return result;
@@ -56,11 +56,11 @@ public class Sequence : Node
 
 public class Selector : Node
 {
-    private List<Node> children_ = new List<Node>();
-    public void AddChildren(Node child) { children_.Add(child); }
+    private List<Node> children = new List<Node>();
+    public void AddChildren(Node child) { children.Add(child); }
     public override NodeResult Tick()
     {
-        foreach (var child in children_)
+        foreach (var child in children)
         {
             NodeResult result = child.Tick();
             if (result == NodeResult.SUCCESS) return result;
