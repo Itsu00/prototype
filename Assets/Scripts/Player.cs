@@ -5,7 +5,9 @@ public class Player : MonoBehaviour
 {
     [SerializeField] private float speed = 5.0f;//進む速度
     [SerializeField] private float rotateSpeed = 540.0f;//回転角度(度/秒)
+    [SerializeField] private float sprintSpeed = 8.0f;//ダッシュ速度
     private CharacterController controller;//当たり判定 Capsule Colliderの代わり
+    private bool isSprinting;//ダッシュ中か
 
     //スティックの入力値格納用変数
     private Vector2 moveInput;//入力操作
@@ -22,6 +24,11 @@ public class Player : MonoBehaviour
     {
         moveInput = value.Get<Vector2>();//value.Get<Vector2>() 入力を(x,y)で保存
         Debug.Log("入力: " + moveInput);
+    }
+
+    public void OnSprint(InputValue value)
+    {
+        isSprinting = value.isPressed;
     }
 
     //フレームごとに1回呼び出される
@@ -53,6 +60,7 @@ public class Player : MonoBehaviour
                                                 //回転A        から      Bへ           割合tだけ近づけた回転
         //向いた方向へ進む
         //transform.position += transform.forward * speed_ * Time.deltaTime;
-        controller.Move(transform.forward * speed * Time.deltaTime);//speed_ * Time.deltaTime フレームレートに関係なく一定の速度で進む
+        float currentSpeed = isSprinting ? sprintSpeed : speed;
+        controller.Move(transform.forward * currentSpeed * Time.deltaTime);//speed_ * Time.deltaTime フレームレートに関係なく一定の速度で進む
     }
 }
