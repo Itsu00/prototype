@@ -1,13 +1,25 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class Player : MonoBehaviour
 {
     [SerializeField] private float speed = 5.0f;//進む速度
     [SerializeField] private float rotateSpeed = 540.0f;//回転角度(度/秒)
+
     [SerializeField] private float sprintSpeed = 8.0f;//ダッシュ速度
+    [SerializeField] private float maxStamina = 100.0f;//スタミナの最大値
+    [SerializeField] private float staminaDrain = 25.0f;//1秒間で減るスタミナの量
+    [SerializeField] private float staminaRecover = 15.0f;//1秒間で回復する量
+    [SerializeField] private float recoverDelay = 1.0f;//走るのをやめてから回復し始めるまでの時間
+    [SerializeField] private float resumeStamina = 20.0f;//息切れ後、ダッシュを再開できる時間
+    [SerializeField] private Slider staminaSlider;//体力ゲージ(UI)
+
     private CharacterController controller;//当たり判定 Capsule Colliderの代わり
     private InputAction sprintAction;//ダッシュ入力
+    private float stamina;//スタミナ
+    private float recoverTimer;//回復までの待ち時間
+    private bool isExhausted;//息切れ中か
 
     //スティックの入力値格納用変数
     private Vector2 moveInput;//入力操作
@@ -19,6 +31,10 @@ public class Player : MonoBehaviour
         camera_ = Camera.main.transform;//カメラ呼び出し
         controller = GetComponent<CharacterController>();
         sprintAction = GetComponent<PlayerInput>().actions["Sprint"];
+
+        stamina = maxStamina;
+        staminaSlider.maxValue = maxStamina;
+        staminaSlider.value = stamina;
     }
 
     public void OnMove(InputValue value)//入力
@@ -30,10 +46,44 @@ public class Player : MonoBehaviour
     //フレームごとに1回呼び出される
     void Update()
     {
-        Move();
+                            //ダッシュしたい      &&       動いている          && 息切れしてない
+        bool sprinting = sprintAction.IsPressed() && moveInput != Vector2.zero && !isExhausted;
+
+        UpdateStamina(sprinting);
+        Move(sprinting);
     }
 
-    private void Move()//移動
+    private void UpdateStamina(bool sprinting)
+    {
+        if (sprinting)
+        {
+            stamina -= staminaDrain * Time.deltaTime;
+            recoverTimer = recoverDelay;//走っている間は回復待ちをリセット
+
+            if (stamina <= 0)
+            {
+                stamina = 0;
+                isExhausted = true;//息切れ
+            }
+        }
+        else
+        {
+            if (recoverTimer > 0)
+            {
+                recoverTimer -= Time.deltaTime;//回復までの待ち時間
+            }
+            else
+            {
+                stamina = Mathf.Min(stamina + staminaRecover * Time.deltaTime, maxStamina);
+            }
+
+            if (isExhausted && stamina >= resumeStamina) isExhausted = false;//回復したら再開OK
+        }
+
+        staminaSlider.value = stamina;//ゲージに反映
+    }
+
+    private void Move(bool sprinting)//移動
     {
         if (moveInput == Vector2.zero) return;
 
@@ -56,7 +106,7 @@ public class Player : MonoBehaviour
         //回転A        から      Bへ           割合tだけ近づけた回転
         //向いた方向へ進む
         //transform.position += transform.forward * speed_ * Time.deltaTime;
-        float currentSpeed = sprintAction.IsPressed() ? sprintSpeed : speed;//押している間だけダッシュ
+        float currentSpeed = sprinting ? sprintSpeed : speed;//押している間だけダッシュ
         controller.Move(transform.forward * currentSpeed * Time.deltaTime);//speed_ * Time.deltaTime フレームレートに関係なく一定の速度で進む
     }
 }
