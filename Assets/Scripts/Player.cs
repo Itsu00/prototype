@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -15,11 +16,22 @@ public class Player : MonoBehaviour
     [SerializeField] private float resumeStamina = 20.0f;//息切れ後、ダッシュを再開できる時間
     [SerializeField] private Slider staminaSlider;//体力ゲージ(UI)
 
+    [SerializeField] private Transform weaponPivot;//武器の支点(振る軸)
+    [SerializeField] private int attackDamage = 1;//攻撃力
+    [SerializeField] private float attackReach = 1.5f;//攻撃の当たる位置(前方)
+    [SerializeField] private float attackRadius = 1.2f;//攻撃の当たる広さ
+    [SerializeField] private float swingTime = 0.15f;//振り下ろす時間
+    [SerializeField] private float attackCooldown = 0.4f;//次に攻撃できるまでの時間
+    [SerializeField] private float restAngle = -30.0f;//構えている角度
+    [SerializeField] private float swingAngle = 80.0f;//振り下ろした角度
+
     private CharacterController controller;//当たり判定 Capsule Colliderの代わり
     private InputAction sprintAction;//ダッシュ入力
     private float stamina;//スタミナ
     private float recoverTimer;//回復までの待ち時間
     private bool isExhausted;//息切れ中か
+
+    private bool isAttacking;//攻撃中か
 
     //スティックの入力値格納用変数
     private Vector2 moveInput;//入力操作
@@ -35,12 +47,55 @@ public class Player : MonoBehaviour
         stamina = maxStamina;
         staminaSlider.maxValue = maxStamina;
         staminaSlider.value = stamina;
+
+        weaponPivot.localRotation = Quaternion.Euler(restAngle, 0, 0);//構えの姿勢にする
     }
 
     public void OnMove(InputValue value)//入力
     {
         moveInput = value.Get<Vector2>();//value.Get<Vector2>() 入力を(x,y)で保存
         Debug.Log("入力: " + moveInput);
+    }
+
+    public void OnAttack(InputValue value)
+    {
+        if (!value.isPressed || isAttacking) return;//押した瞬間だけ、攻撃中は無視
+        StartCoroutine(Attack());
+    }
+
+    private IEnumerator Attack()
+    {
+        isAttacking = true;
+
+        //振り下ろす
+        float t = 0;
+        while (t < swingTime)
+        {
+            t += Time.deltaTime;
+            float angle = Mathf.Lerp(restAngle, swingAngle, t / swingTime);
+            weaponPivot.localRotation = Quaternion.Euler(angle, 0, 0);
+            yield return null;
+        }
+
+        Hit();//振り下ろした瞬間に判定
+
+        //構えに戻す
+        weaponPivot.localRotation = Quaternion.Euler(restAngle, 0, 0);
+
+        yield return new WaitForSeconds(attackCooldown);
+        isAttacking = false;
+    }
+
+    private void Hit()
+    {
+        Vector3 center = transform.position + transform.forward * attackReach;
+        Collider[] hits = Physics.OverlapSphere(center, attackRadius);
+
+        foreach (Collider hit in hits)
+        {
+            EnemyHealth health = hit.GetComponent<EnemyHealth>();
+            if (health != null) health.TakeDamage(attackDamage);
+        }
     }
 
     //フレームごとに1回呼び出される
