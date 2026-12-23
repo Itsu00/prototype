@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 public class EnemySpawner : MonoBehaviour
 {
@@ -15,8 +16,8 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private int minCount = 6;//1回に出す最小数
     [SerializeField] private int maxCount = 10;//1回に出す最大数
     [SerializeField] private float fallbackDistance = 12.0f; // 候補がない時のフォールバック距離
-    [SerializeField] private float groupRadius = 1.5f;//塊の広がり
-    [SerializeField] private float spawnYOffset = 0.5f;    // 地面/坂にめり込まない高さ
+    [SerializeField] private float groupRadius = 1.0f;//塊の広がり
+    [SerializeField] private float spawnYOffset = 0;    // 地面/坂にめり込まない高さ
     [SerializeField] private float interval = 20.0f;//出現間隔
 
     private float timer_;
@@ -51,12 +52,15 @@ public class EnemySpawner : MonoBehaviour
             Vector2 offset = Random.insideUnitCircle * groupRadius;
             Vector3 position = center + new Vector3(offset.x, spawnYOffset, offset.y);
 
-            GameObject enemy = Instantiate(enemyPrefab_, position, Quaternion.identity);
+            //壁の中なら、近くの歩ける場所に直す(見つからなければ出さない)
+            if (!NavMesh.SamplePosition(position, out NavMeshHit navHit, 5.0f, NavMesh.AllAreas)) continue;
+
+            //壁(NavMeshの端)に近すぎる位置は出さない
+            if (NavMesh.FindClosestEdge(navHit.position, out NavMeshHit edge, NavMesh.AllAreas) && edge.distance < 1.2f) continue;
+
+            GameObject enemy = Instantiate(enemyPrefab_, navHit.position, Quaternion.identity);
             var enemyComp = enemy.GetComponent<Enemy>();
-            if (enemyComp != null)
-            {
-                enemyComp.SetTarget(target_);
-            }
+            if (enemyComp != null) enemyComp.SetTarget(target_);
         }
     }
 

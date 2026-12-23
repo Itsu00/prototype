@@ -18,7 +18,7 @@ public class Gravity : MonoBehaviour
     //フレームごとに1回呼び出される
     void Update()
     {
-            //今地面に立っているか && 下向きに動いているか                          落下速度
+        //今地面に立っているか && 下向きに動いているか                          落下速度
         if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = (float)-2.0;
 
         verticalVelocity += gravity * Time.deltaTime;
@@ -34,8 +34,9 @@ public class Gravity : MonoBehaviour
         //相手の上に乗っていないなら何もしない(0.5以上で上向きの面)
         if (hit.normal.y < 0.5f) return;
 
-        //相手がキャラ(CharacterController)でなければ何もしない(地面や坂は除く)
-        if (hit.collider.GetComponent<CharacterController>() == null) return;
+        //相手がキャラ(CharacterController)でも敵(Enemy)でもなければ何もしない(地面や坂は除く)
+        if (hit.collider.GetComponent<CharacterController>() == null
+            && hit.collider.GetComponent<Enemy>() == null) return;
 
         //相手から離れる向き(水平方向のみ)
         Vector3 away = transform.position - hit.collider.transform.position;
